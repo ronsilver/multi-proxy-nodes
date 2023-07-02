@@ -1,0 +1,68 @@
+---
+
+version: '3'
+
+services:
+  webserver:
+    build:
+      context: ./config/haproxy/
+      dockerfile: Dockerfile
+    restart: always
+    tty: true
+    ports:
+      - "8080:8080"
+      - "9000:9999"
+  proxy-base: &base
+    build:
+      context: ./config/proxy-node/
+      dockerfile: ./Dockerfile
+  proxy-1:
+    <<: *base
+    restart: always
+    ports:
+      - "3000:8118"
+  proxy-2:
+    <<: *base
+    restart: always
+    ports:
+      - "3001:8118"
+  proxy-3:
+    <<: *base
+    restart: always
+    ports:
+      - "3002:8118"
+  proxy-4:
+    <<: *base
+    restart: always
+    ports:
+      - "3003:8118"
+  proxy-5:
+    <<: *base
+    restart: always
+    ports:
+      - "3004:8118"
+  proxy-6:
+    <<: *base
+    restart: always
+    ports:
+      - "3005:8118"
+  proxy-7:
+    <<: *base
+    restart: always
+    ports:
+      - "3006:8118"
+  proxy-8:
+    <<: *base
+    restart: always
+    ports:
+      - "3007:8118"
+  proxy-9:
+    <<: *base
+    restart: always
+    ports:
+      - "3008:8118"
+  proxy-10:
+    <<: *base
+    restart: always
+    ports:
+      - "3009:8118"
