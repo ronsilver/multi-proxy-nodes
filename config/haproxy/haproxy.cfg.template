@@ -1,0 +1,31 @@
+global
+    maxconn 4096
+    log stdout format raw local0
+    stats socket ipv4@0.0.0.0:5555 level admin
+
+defaults
+    mode tcp
+    log global
+    option tcplog
+    timeout connect 10s
+    timeout client 120s
+    timeout server 120s
+    retries 2
+
+frontend socks_front
+    bind *:1080
+    default_backend tor_pool
+
+backend tor_pool
+    balance leastconn
+    option tcp-check
+    tcp-check connect port 9050
+    default-server inter 10s fall 2 rise 1
+
+listen stats
+    bind *:8404
+    mode http
+    stats enable
+    stats uri /stats
+    stats refresh 10s
+    stats auth admin:changeme

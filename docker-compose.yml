@@ -1,68 +1,63 @@
 ---
+# Canonical compose file. Run `bash scripts/generate-compose.sh` to regenerate haproxy.cfg.
+# Deploy: docker compose up -d --build --scale tor=N
 
-version: '3'
+x-tor-common: &tor-common
+  build:
+    context: ./config/tor
+    dockerfile: Dockerfile
+  restart: unless-stopped
+  networks: [torpool]
+  environment:
+    - CONTROL_PASSWORD=${CONTROL_PASSWORD:?set CONTROL_PASSWORD in .env}
+  tmpfs:
+    - /var/lib/tor:uid=100,gid=101
+    - /var/log/tor:uid=100,gid=101
 
 services:
-  webserver:
+  tor:
+    <<: *tor-common
+
+  haproxy:
     build:
-      context: ./config/haproxy/
+      context: ./config/haproxy
       dockerfile: Dockerfile
-    restart: always
-    tty: true
+    container_name: haproxy
+    restart: unless-stopped
     ports:
-      - "8080:8080"
-      - "9000:9999"
-  proxy-base: &base
+      - "${SOCKS_PORT:-1080}:1080"
+      - "${STATS_PORT:-8404}:8404"
+    environment:
+      - STATS_PASSWORD=${STATS_PASSWORD:-changeme}
+    networks: [torpool]
+
+  rotator:
     build:
-      context: ./config/proxy-node/
-      dockerfile: ./Dockerfile
-  proxy-1:
-    <<: *base
-    restart: always
-    ports:
-      - "3000:8118"
-  proxy-2:
-    <<: *base
-    restart: always
-    ports:
-      - "3001:8118"
-  proxy-3:
-    <<: *base
-    restart: always
-    ports:
-      - "3002:8118"
-  proxy-4:
-    <<: *base
-    restart: always
-    ports:
-      - "3003:8118"
-  proxy-5:
-    <<: *base
-    restart: always
-    ports:
-      - "3004:8118"
-  proxy-6:
-    <<: *base
-    restart: always
-    ports:
-      - "3005:8118"
-  proxy-7:
-    <<: *base
-    restart: always
-    ports:
-      - "3006:8118"
-  proxy-8:
-    <<: *base
-    restart: always
-    ports:
-      - "3007:8118"
-  proxy-9:
-    <<: *base
-    restart: always
-    ports:
-      - "3008:8118"
-  proxy-10:
-    <<: *base
-    restart: always
-    ports:
-      - "3009:8118"
+      context: ./config/rotator
+      dockerfile: Dockerfile
+    container_name: tor-rotator
+    restart: unless-stopped
+    environment:
+      - CONTROL_PASSWORD=${CONTROL_PASSWORD}
+      - TOR_SERVICE=tor
+      - CONTROL_PORT=9051
+      - ROTATE_INTERVAL=${ROTATE_INTERVAL:-60}
+    networks: [torpool]
+
+  discovery:
+    build:
+      context: ./config/discovery
+      dockerfile: Dockerfile
+    container_name: tor-discovery
+    restart: unless-stopped
+    environment:
+      - HAPROXY_HOST=haproxy
+      - HAPROXY_API_PORT=5555
+      - TOR_SERVICE=tor
+      - TOR_PORT=9050
+      - DISCOVERY_INTERVAL=15
+    networks: [torpool]
+
+networks:
+  torpool:
+    driver: bridge

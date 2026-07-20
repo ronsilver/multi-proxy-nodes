@@ -1,0 +1,8 @@
+SOCKSPort 0.0.0.0:9050
+ControlPort 0.0.0.0:9051
+HashedControlPassword {{HASHED_PW}}
+CookieAuthentication 0
+MaxCircuitDirtiness 60
+NewCircuitPeriod 60
+DataDirectory /var/lib/tor
+Log notice stdout
