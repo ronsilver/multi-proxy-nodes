@@ -1,0 +1,12 @@
+.git
+.gitignore
+.env
+*.log
+*.pem
+*.key
+*.cert
+node_modules
+__pycache__
+*.pyc
+.DS_Store
+docs/
