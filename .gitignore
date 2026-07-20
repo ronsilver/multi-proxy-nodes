@@ -1,1 +1,19 @@
 .DS_Store
+
+# Secrets
+.env
+
+# Generated (source of truth is the templates)
+docker-compose.generated.yml
+config/haproxy/haproxy.cfg
+
+# Runtime state — NOT source code
+tor_data/
+
+# Logs
+*.log
+
+# Docker artifacts
+*.tar
+
+docs/plans
