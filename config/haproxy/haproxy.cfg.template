@@ -28,4 +28,3 @@ listen stats
     stats enable
     stats uri /stats
     stats refresh 10s
-    stats auth admin:changeme

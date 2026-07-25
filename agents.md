@@ -59,6 +59,11 @@ sleep 30
 
 # Rotator check
 docker compose logs rotator | grep "NEWNYM OK"
+
+# HAProxy stats page
+open http://localhost:8404/stats
+# Auth: admin / ${STATS_PASSWORD:-changeme}
+# (port defined in .env STATS_PORT, default 8404)
 ```
 
 ## Env Vars
