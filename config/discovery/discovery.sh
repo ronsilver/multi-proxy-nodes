@@ -15,15 +15,15 @@ api() {
 }
 
 list_servers() {
-	# Format: srv_name srv_addr srv_op_state
-	api "show servers state ${BACKEND}" | awk '!/^#/ && NF>=5 {print $4, $5, $6}' | sort -k2
+	# Format: srv_name srv_addr srv_op_state srv_admin_state
+	api "show servers state ${BACKEND}" | awk '!/^#/ && NF>=5 {print $4, $5, $6, $7}' | sort -k2
 }
 
 while true; do
 	# Resolve all Tor replica IPs (5 queries to beat DNS round-robin)
 	all_ips=""
 	for _ in $(seq 1 5); do
-		ip=$(nslookup "$TOR_SERVICE" 127.0.0.11 2>/dev/null | awk '/^Address: / && !/127\.0\.0\./ {print $2; exit}')
+		ip=$(nslookup "$TOR_SERVICE" 127.0.0.11 2>/dev/null | awk '/^Address: / && !/127\.0\.0\./ {print $2}')
 		if [ -n "$ip" ]; then
 			all_ips="${all_ips}"$'\n'"${ip}"
 		fi
@@ -67,9 +67,19 @@ while true; do
 				# Get the server name for this IP
 				name=$(echo "$current" | awk -v ip="$current_ip" '$2==ip {print $1}' | head -1)
 				if [ -n "$name" ]; then
-					result=$(api "del server ${BACKEND}/${name}")
-					echo "[$(date -Iseconds)] DEL ${name} ${current_ip}:${TOR_PORT} — ${result:-OK}"
-					deleted=$((deleted + 1))
+					admin_state=$(echo "$current" | awk -v ip="$current_ip" '$2==ip {print $4}' | head -1)
+					# admin_state is a bitmask: 0=READY, 0x08=DRAIN, 0x02=MAINT
+					if [ "${admin_state:-0}" -eq 0 ] 2>/dev/null; then
+						api "set server ${BACKEND}/${name} state drain" 2>/dev/null || true
+						echo "[$(date -Iseconds)] DRAIN ${name} ${current_ip}:${TOR_PORT} — no new connections"
+					elif [ $((admin_state & 0x08)) -ne 0 ] 2>/dev/null; then
+						api "disable server ${BACKEND}/${name}" 2>/dev/null || true
+						echo "[$(date -Iseconds)] DIS ${name} ${current_ip}:${TOR_PORT} — transitioning to maintenance"
+					else
+						result=$(api "del server ${BACKEND}/${name}")
+						echo "[$(date -Iseconds)] DEL ${name} ${current_ip}:${TOR_PORT} — ${result:-OK}"
+						deleted=$((deleted + 1))
+					fi
 				fi
 			fi
 		done
