@@ -16,9 +16,6 @@ tor_data/
 # Docker artifacts
 *.tar
 
-# Superseded — moved to docs/resources/scripts/
-scripts/generate-compose.sh
-
 docs/plans
 docs/resources
 docs/reports

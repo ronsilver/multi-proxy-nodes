@@ -1,12 +1,13 @@
 global
     maxconn 4096
-    log stdout format raw local0
+    log stdout format raw local0 info
     stats socket ipv4@0.0.0.0:5555 level admin
 
 defaults
     mode tcp
     log global
     option tcplog
+    log-format "%ci:%cp [%t] %ft %b/%s %Tw/%Tc/%Tt %B %ts %si:%sp %ac/%fc/%bc/%sc/%rc %sq/%bq"
     timeout connect 10s
     timeout client 120s
     timeout server 120s
@@ -27,4 +28,4 @@ listen stats
     mode http
     stats enable
     stats uri /stats
-    stats refresh 10s
+    stats refresh 1s
