@@ -17,3 +17,5 @@ tor_data/
 *.tar
 
 docs/plans
+docs/resources
+docs/reports

@@ -1,0 +1,35 @@
+name: Smoke test
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - run: echo "CONTROL_PASSWORD=test-$(openssl rand -base64 12)" > .env
+      - run: docker compose up -d --build --scale tor=3
+      - name: Wait for Tor bootstrap
+        run: sleep 120
+      - name: Test proxy
+        run: |
+          result=$(curl --socks5-hostname 127.0.0.1:1080 -s --max-time 30 https://check.torproject.org/api/ip)
+          echo "check.torproject.org: $result"
+          echo "$result" | grep -q '"IsTor":[ ]*true' || { echo "FAIL: not Tor exit"; exit 1; }
+      - name: Test DNS leak
+        run: |
+          status=$(curl --socks5-hostname 127.0.0.1:1080 -s -o /dev/null -w "%{http_code}" --max-time 30 https://dnsleaktest.com)
+          echo "dnsleaktest.com: HTTP $status"
+          [ "$status" = "200" ] || { echo "FAIL: HTTP $status"; exit 1; }
+      - name: Show backends
+        run: |
+          docker compose exec discovery bash -c 'echo "show servers state tor_pool" | socat - tcp:haproxy:5555' | awk '!/^#/ && NF>0 {print $4, $5, "op="$6}' || true
+          docker compose logs discovery --since 10m | grep -c "Only servers in maintenance mode" | xargs -I{} echo "errors: {}"
+      - name: Logs on failure
+        if: failure()
+        run: |
+          docker compose logs --tail 50 discovery
+          docker compose logs --tail 20 haproxy
